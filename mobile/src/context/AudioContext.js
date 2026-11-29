@@ -181,6 +181,7 @@ export function AudioProvider({ children, navigationRef }) {
       return;
     }
 
+    prevDidFinishRef.current = true;
     setCurrentSong(song);
     setIsMiniPlayerVisible(true);
 
@@ -193,6 +194,7 @@ export function AudioProvider({ children, navigationRef }) {
 
         player.replace({ uri: targetUri });
         player.play();
+        prevDidFinishRef.current = false;
         if (song?.id) {
           logSongEvent(song.id, 'play', deviceId);
         }

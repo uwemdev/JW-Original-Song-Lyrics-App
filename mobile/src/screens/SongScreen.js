@@ -144,7 +144,11 @@ export default function SongScreen({ route, navigation }) {
   const isFocused = useIsFocused();
   const { colors, isDark } = useSettings();
   const styles = makeStyles(colors, isDark);
-  const { song } = route.params;
+  const routeSong = route.params?.song;
+  const [activeSong, setActiveSong] = useState(routeSong);
+  const song = activeSong || routeSong;
+  const activeSongIdRef = useRef(song?.id);
+  const scrollRef = useRef(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const settings = useSettings();
 
@@ -250,24 +254,45 @@ export default function SongScreen({ route, navigation }) {
     return () => { mounted = false; };
   }, [song?.id]);
 
-  // Synchronize with global audio context & track active screen
+  // Screen tracking: Tell global audio context whether SongScreen is active
   useEffect(() => {
     setCurrentScreen('Song');
-    if (song && currentSong?.id !== song.id) {
-      playSong(song, route.params?.queue);
-    }
     return () => {
       setCurrentScreen('');
     };
-  }, [song?.id]);
+  }, [setCurrentScreen]);
 
-  // Sync displayed song when continuous play auto-advances while viewing SongScreen
+  // Synchronize playback and state when route.params.song changes (user selected another song)
   useEffect(() => {
-    if (isFocused && currentSong?.id && currentSong.id !== song?.id) {
-      navigation.setParams({ song: currentSong });
+    if (routeSong?.id && routeSong.id !== activeSongIdRef.current) {
+      activeSongIdRef.current = routeSong.id;
+      setActiveSong(routeSong);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      if (currentSong?.id !== routeSong.id) {
+        playSong(routeSong, route.params?.queue);
+      }
+    }
+  }, [routeSong?.id, route.params?.queue, currentSong?.id, playSong]);
+
+  // Initial playback on mount if this song is not already playing
+  useEffect(() => {
+    if (routeSong && currentSong?.id !== routeSong.id) {
+      playSong(routeSong, route.params?.queue);
+    }
+  }, []);
+
+  // Sync displayed song when continuous play auto-advances or next/prev is tapped while viewing SongScreen
+  useEffect(() => {
+    if (
+      isFocused &&
+      currentSong?.id &&
+      currentSong.id !== activeSongIdRef.current
+    ) {
+      activeSongIdRef.current = currentSong.id;
+      setActiveSong(currentSong);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     }
-  }, [isFocused, currentSong?.id, song?.id, navigation]);
+  }, [isFocused, currentSong?.id]);
 
   async function handlePlayPause() {
     if (!song.mp3_url) {
@@ -536,7 +561,6 @@ export default function SongScreen({ route, navigation }) {
   // ── Sing-Along / Synced Lyrics Mode (OFF by default) ──
   const [isKaraoke, setIsKaraoke] = useState(false);
   const lineOffsets = useRef({});
-  const scrollRef = useRef(null);
   const isUserInteracting = useRef(false);
   const interactionTimeout = useRef(null);
 
