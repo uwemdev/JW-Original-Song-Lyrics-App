@@ -2,7 +2,7 @@
   "expo": {
     "name": "JW Original Song Lyrics",
     "slug": "mobile",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "com.jworiginalsongslyrics.app",
-      "versionCode": 13,
+      "versionCode": 14,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [

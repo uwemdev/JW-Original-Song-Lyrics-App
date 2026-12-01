@@ -281,11 +281,17 @@ export default function SongScreen({ route, navigation }) {
     }
   }, []);
 
+  const prevCurrentSongIdRef = useRef(currentSong?.id);
+
   // Sync displayed song when continuous play auto-advances or next/prev is tapped while viewing SongScreen
   useEffect(() => {
+    const prevId = prevCurrentSongIdRef.current;
+    prevCurrentSongIdRef.current = currentSong?.id;
+
     if (
       isFocused &&
       currentSong?.id &&
+      currentSong.id !== prevId &&
       currentSong.id !== activeSongIdRef.current
     ) {
       activeSongIdRef.current = currentSong.id;
