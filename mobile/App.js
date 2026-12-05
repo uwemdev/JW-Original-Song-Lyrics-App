@@ -31,6 +31,10 @@ import AppUpdateChecker from './src/components/AppUpdateChecker';
 import { initMobileAds } from './src/lib/adMob';
 import { requestNotificationPermissions, scheduleDailySongReminder, scheduleSundayMeetingReminder, scheduleInactivityReminders } from './src/lib/notificationScheduler';
 import * as Notifications from 'expo-notifications';
+let QuickActions = null;
+try {
+  QuickActions = require('expo-quick-actions');
+} catch (_) {}
 import { SettingsProvider, useSettings } from './src/context/SettingsContext';
 import { AudioProvider } from './src/context/AudioContext';
 import { PlaylistProvider } from './src/context/PlaylistContext';
@@ -323,6 +327,69 @@ function MainTabs() {
 function MainNavigation() {
   const { isDark, colors, loaded } = useSettings();
   const [initialRoute, setInitialRoute] = React.useState(null);
+
+  // Register and handle app-icon Quick Actions (long-press app icon)
+  React.useEffect(() => {
+    if (!QuickActions || typeof QuickActions.setItems !== 'function') return;
+
+    try {
+      QuickActions.setItems([
+        {
+          id: 'search',
+          title: 'Search Songs',
+          subtitle: 'Find lyrics & audio',
+          icon: Platform.OS === 'ios' ? 'symbol:magnifyingglass' : 'search',
+        },
+        {
+          id: 'favorites',
+          title: 'Favorites',
+          subtitle: 'Your saved songs',
+          icon: Platform.OS === 'ios' ? 'symbol:heart.fill' : 'favorite',
+        },
+        {
+          id: 'quiz',
+          title: 'Family Quiz',
+          subtitle: 'Finish the Lyric',
+          icon: Platform.OS === 'ios' ? 'symbol:play.circle.fill' : 'play',
+        },
+        {
+          id: 'summary',
+          title: 'Listening Stats',
+          subtitle: 'Streaks & top songs',
+          icon: Platform.OS === 'ios' ? 'symbol:chart.bar.fill' : 'time',
+        },
+      ]);
+    } catch (_) {}
+
+    const handleAction = (action) => {
+      if (!action?.id || !navigationRef.current) return;
+      try {
+        if (action.id === 'search') {
+          navigationRef.current.navigate('MainApp', { screen: 'Search' });
+        } else if (action.id === 'favorites') {
+          navigationRef.current.navigate('MainApp', { screen: 'Favorites' });
+        } else if (action.id === 'quiz') {
+          navigationRef.current.navigate('LyricQuiz', { mode: 'all' });
+        } else if (action.id === 'summary') {
+          navigationRef.current.navigate('MainApp', {
+            screen: 'Settings',
+            params: { screen: 'ListeningSummary' },
+          });
+        }
+      } catch (_) {}
+    };
+
+    if (QuickActions.initial) {
+      setTimeout(() => handleAction(QuickActions.initial), 600);
+    }
+
+    const sub = QuickActions.addListener ? QuickActions.addListener(handleAction) : null;
+    return () => {
+      try {
+        sub?.remove?.();
+      } catch (_) {}
+    };
+  }, []);
 
   // On mount: determine if onboarding was already completed
   React.useEffect(() => {
