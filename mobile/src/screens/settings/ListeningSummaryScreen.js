@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useSettings } from '../../context/SettingsContext';
 import { getListeningSummary } from '../../lib/listeningStats';
+import { PLAY_STORE_WEB_URL } from '../../lib/versionCheck';
 
 export default function ListeningSummaryScreen({ navigation }) {
   const { colors, isDark } = useSettings();
@@ -62,7 +63,9 @@ export default function ListeningSummaryScreen({ navigation }) {
       `Favorite Category: ${summary.topCategory}`,
       topSongLine,
       quizLine,
-    ].filter(Boolean);
+      '',
+      `Get JW Original Song Lyrics on Google Play:\n${PLAY_STORE_WEB_URL}`,
+    ].filter((line) => line !== null && line !== undefined && line !== false);
 
     try {
       await Share.share({ message: lines.join('\n') });

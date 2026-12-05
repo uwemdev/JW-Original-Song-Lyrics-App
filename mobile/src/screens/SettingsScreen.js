@@ -45,6 +45,7 @@ import RatingModal from '../components/RatingModal';
 import WallpaperPickerModal from '../components/WallpaperPickerModal';
 import { getWallpaperName } from '../lib/wallpapers';
 import { getListeningSummary } from '../lib/listeningStats';
+import { PLAY_STORE_WEB_URL } from '../lib/versionCheck';
 
 const FONT_LABELS = ['Small', 'Medium', 'Large'];
 
@@ -168,7 +169,7 @@ export default function SettingsScreen({ navigation }) {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: 'Check out JW Original Song Lyrics — a beautiful app for browsing and reading JW Original Song lyrics!',
+        message: `Check out JW Original Song Lyrics — listen to songs, follow along with lyrics, and enjoy offline playback!\n\nDownload on Google Play:\n${PLAY_STORE_WEB_URL}`,
       });
     } catch (_) {}
   };

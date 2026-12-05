@@ -52,6 +52,7 @@ import {
   SkipForward,
 } from 'lucide-react-native';
 import { Replay10Icon, Forward10Icon } from '../components/SeekIcons';
+import { PLAY_STORE_WEB_URL } from '../lib/versionCheck';
 import AddToPlaylistModal from '../components/AddToPlaylistModal';
 import { isSongDownloaded, downloadSong, deleteDownloadedSong } from '../lib/offlineManager';
 import { logSongEvent } from '../lib/analytics';
@@ -499,7 +500,7 @@ export default function SongScreen({ route, navigation }) {
   const shareSong = async () => {
     try {
       await Share.share({
-        message: `${song.title} — Original Song Lyrics\n\nCheck out this song!`,
+        message: `${song.title} — Original Song Lyrics\n\nListen and follow along with lyrics on JW Original Song Lyrics:\n${PLAY_STORE_WEB_URL}`,
         title: song.title,
       });
     } catch (_) {}
