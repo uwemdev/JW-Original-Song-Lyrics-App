@@ -97,6 +97,7 @@ export async function scheduleSundayMeetingReminder(enabled = true) {
         weekday: 1, // Sunday
         hour: 20,   // 8:00 PM
         minute: 0,
+        allowWhileIdle: true,
       },
     });
   } catch (err) {
@@ -160,6 +161,7 @@ export async function scheduleDailySongReminder(enabled = true, preset = 'mornin
         channelId: 'reminders',
         hour: cfg.hour,
         minute: cfg.minute,
+        allowWhileIdle: true,
       },
     });
   } catch (err) {
