@@ -147,7 +147,7 @@ export function computeListeningSummary(rawStats, referenceDate = new Date()) {
     }))
     .filter((s) => s.count > 0)
     .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
+    .slice(0, 10);
 
   const topCategoryEntry = Object.entries(stats.categoryPlays)
     .filter(([, count]) => count > 0)

@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
+import { computeStreaks, toLocalDateKey } from '../lib/listeningStats';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Users,
@@ -199,8 +200,9 @@ export default function CommunityScreen({ navigation, route }) {
   const [toastMsg, setToastMsg] = useState('');
   const [showToast, setShowToast] = useState(false);
 
-  // Live Now-Playing states
+  // Live Now-Playing & Listening Stats states
   const [selectedUserNowPlaying, setSelectedUserNowPlaying] = useState(null);
+  const [selectedUserStats, setSelectedUserStats] = useState(null);
   const [chatPartnerNowPlaying, setChatPartnerNowPlaying] = useState(null);
   const [nowPlayingUsers, setNowPlayingUsers] = useState({});
   const presenceChannelRef = useRef(null);
@@ -333,6 +335,64 @@ export default function CommunityScreen({ navigation, route }) {
       isMounted = false;
     };
   }, [selectedUserModal?.device_id, nowPlayingUsers, isPlaying, currentSong?.id, currentSong?.title, profile?.share_now_playing]);
+
+  // Fetch listening stats (streak, total plays, top song) for previewed community user
+  useEffect(() => {
+    if (!selectedUserModal?.device_id) {
+      setSelectedUserStats(null);
+      return;
+    }
+    let isMounted = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('app_song_events')
+          .select('song_id, created_at, songs(title)')
+          .eq('device_id', selectedUserModal.device_id)
+          .eq('event_type', 'play')
+          .order('created_at', { ascending: false })
+          .limit(500);
+
+        if (!isMounted || error || !Array.isArray(data)) return;
+
+        const dayKeys = [];
+        const songCounts = {};
+        data.forEach((ev) => {
+          if (ev.created_at) {
+            dayKeys.push(toLocalDateKey(new Date(ev.created_at)));
+          }
+          if (ev.song_id) {
+            const title = ev.songs?.title || null;
+            if (!songCounts[ev.song_id]) {
+              songCounts[ev.song_id] = { count: 0, title };
+            }
+            songCounts[ev.song_id].count += 1;
+            if (!songCounts[ev.song_id].title && title) {
+              songCounts[ev.song_id].title = title;
+            }
+          }
+        });
+
+        const { currentStreak, bestStreak } = computeStreaks(dayKeys, new Date());
+        const topEntry = Object.values(songCounts)
+          .filter((s) => s.title)
+          .sort((a, b) => b.count - a.count)[0];
+
+        setSelectedUserStats({
+          totalPlays: data.length,
+          currentStreak,
+          bestStreak,
+          topSong: topEntry ? topEntry.title : null,
+        });
+      } catch (_) {
+        if (isMounted) setSelectedUserStats(null);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedUserModal?.device_id]);
 
   // Fetch and monitor now-playing song for 1-on-1 direct chat partner
   useEffect(() => {
@@ -1499,6 +1559,36 @@ export default function CommunityScreen({ navigation, route }) {
                 </View>
               ) : null}
 
+              {/* User Listening Stats */}
+              {selectedUserStats ? (
+                <View style={styles.userStatsCard}>
+                  <View style={styles.userStatsRow}>
+                    <View style={styles.userStatItem}>
+                      <Text style={styles.userStatVal}>{selectedUserStats.currentStreak}d</Text>
+                      <Text style={styles.userStatLbl}>Streak</Text>
+                    </View>
+                    <View style={styles.userStatDivider} />
+                    <View style={styles.userStatItem}>
+                      <Text style={styles.userStatVal}>{selectedUserStats.bestStreak}d</Text>
+                      <Text style={styles.userStatLbl}>Best</Text>
+                    </View>
+                    <View style={styles.userStatDivider} />
+                    <View style={styles.userStatItem}>
+                      <Text style={styles.userStatVal}>{selectedUserStats.totalPlays}</Text>
+                      <Text style={styles.userStatLbl}>Plays</Text>
+                    </View>
+                  </View>
+                  {selectedUserStats.topSong ? (
+                    <View style={styles.userTopSongRow}>
+                      <Music size={12} color={colors.purpleAccent} />
+                      <Text style={styles.userTopSongText} numberOfLines={1}>
+                        Top Song: {selectedUserStats.topSong}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
               <TouchableOpacity
                 onPress={() => handleInitiateMessageRequest(selectedUserModal)}
                 style={styles.actionBtnPrimary}
@@ -2466,6 +2556,56 @@ const makeStyles = (colors, isDark) =>
       fontWeight: '700',
       color: colors.textWhite,
       marginTop: 1,
+    },
+    userStatsCard: {
+      width: '100%',
+      backgroundColor: isDark ? 'rgba(139, 92, 246, 0.10)' : 'rgba(139, 92, 246, 0.06)',
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(167, 139, 250, 0.22)' : 'rgba(109, 40, 217, 0.14)',
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginBottom: 14,
+    },
+    userStatsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    userStatItem: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    userStatVal: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: colors.purpleAccent,
+    },
+    userStatLbl: {
+      fontSize: 10,
+      fontWeight: '600',
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    userStatDivider: {
+      width: 1,
+      height: 22,
+      backgroundColor: 'rgba(150, 150, 150, 0.2)',
+    },
+    userTopSongRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      marginTop: 8,
+      paddingTop: 8,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(150, 150, 150, 0.14)',
+    },
+    userTopSongText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: colors.textWhite,
+      flexShrink: 1,
     },
     settingsModalCard: {
       width: '92%',
