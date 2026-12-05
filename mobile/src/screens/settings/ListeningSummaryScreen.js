@@ -113,7 +113,7 @@ export default function ListeningSummaryScreen({ navigation }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 130 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 150 }}
       >
         {/* Streak Hero Card */}
         <LinearGradient
@@ -163,42 +163,46 @@ export default function ListeningSummaryScreen({ navigation }) {
 
         {/* 2x2 Stats Grid */}
         <View style={styles.statsGrid}>
-          <View style={styles.statBox}>
-            <View style={[styles.statIconWrap, { backgroundColor: 'rgba(139,92,246,0.14)' }]}>
-              <Clock color="#8B5CF6" size={18} />
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <View style={[styles.statIconWrap, { backgroundColor: 'rgba(139,92,246,0.14)' }]}>
+                <Clock color="#8B5CF6" size={18} />
+              </View>
+              <Text style={styles.statValue}>{summary?.formattedTime || '0s'}</Text>
+              <Text style={styles.statLabel}>Total Listening Time</Text>
             </View>
-            <Text style={styles.statValue}>{summary?.formattedTime || '0s'}</Text>
-            <Text style={styles.statLabel}>Total Listening Time</Text>
+
+            <View style={styles.statBox}>
+              <View style={[styles.statIconWrap, { backgroundColor: 'rgba(16,185,129,0.14)' }]}>
+                <Play color="#10B981" size={18} />
+              </View>
+              <Text style={styles.statValue}>{summary?.totalPlays || 0}</Text>
+              <Text style={styles.statLabel}>Songs Played</Text>
+            </View>
           </View>
 
-          <View style={styles.statBox}>
-            <View style={[styles.statIconWrap, { backgroundColor: 'rgba(16,185,129,0.14)' }]}>
-              <Play color="#10B981" size={18} />
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <View style={[styles.statIconWrap, { backgroundColor: 'rgba(59,130,246,0.14)' }]}>
+                <FolderOpen color="#3B82F6" size={18} />
+              </View>
+              <Text style={styles.statValueSmall} numberOfLines={1}>
+                {summary?.topCategory || 'None yet'}
+              </Text>
+              <Text style={styles.statLabel}>Favorite Category</Text>
             </View>
-            <Text style={styles.statValue}>{summary?.totalPlays || 0}</Text>
-            <Text style={styles.statLabel}>Songs Played</Text>
-          </View>
 
-          <View style={styles.statBox}>
-            <View style={[styles.statIconWrap, { backgroundColor: 'rgba(59,130,246,0.14)' }]}>
-              <FolderOpen color="#3B82F6" size={18} />
+            <View style={styles.statBox}>
+              <View style={[styles.statIconWrap, { backgroundColor: 'rgba(245,158,11,0.14)' }]}>
+                <Trophy color="#F59E0B" size={18} />
+              </View>
+              <Text style={styles.statValue}>
+                {summary?.quizHighScore
+                  ? `${summary.quizHighScore.score}/${summary.quizHighScore.total}`
+                  : '--'}
+              </Text>
+              <Text style={styles.statLabel}>Quiz Best Score</Text>
             </View>
-            <Text style={styles.statValueSmall} numberOfLines={1}>
-              {summary?.topCategory || 'None yet'}
-            </Text>
-            <Text style={styles.statLabel}>Favorite Category</Text>
-          </View>
-
-          <View style={styles.statBox}>
-            <View style={[styles.statIconWrap, { backgroundColor: 'rgba(245,158,11,0.14)' }]}>
-              <Trophy color="#F59E0B" size={18} />
-            </View>
-            <Text style={styles.statValue}>
-              {summary?.quizHighScore
-                ? `${summary.quizHighScore.score}/${summary.quizHighScore.total}`
-                : '--'}
-            </Text>
-            <Text style={styles.statLabel}>Quiz Best Score</Text>
           </View>
         </View>
 
@@ -384,13 +388,15 @@ const makeStyles = (colors, isDark) =>
       color: '#FDE68A',
     },
     statsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
       gap: 10,
       marginBottom: 20,
     },
+    statsRow: {
+      flexDirection: 'row',
+      gap: 10,
+    },
     statBox: {
-      width: '48.5%',
+      flex: 1,
       backgroundColor: colors.cardBg,
       borderRadius: 16,
       padding: 14,
