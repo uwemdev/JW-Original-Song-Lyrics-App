@@ -241,6 +241,7 @@ export async function scheduleInactivityReminders(enabled = true) {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date: targetDate,
           channelId: 'reminders',
+          allowWhileIdle: true,
         },
       });
     }
