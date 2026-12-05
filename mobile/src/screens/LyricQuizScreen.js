@@ -27,6 +27,7 @@ import {
   Award,
 } from 'lucide-react-native';
 import { generateQuizRound } from '../lib/quizEngine';
+import { recordQuizScore } from '../lib/listeningStats';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ConfettiEffect from '../components/ConfettiEffect';
 import { useSettings } from '../context/SettingsContext';
@@ -139,6 +140,7 @@ export default function LyricQuizScreen({ navigation, route }) {
       // Round Finished!
       setIsRoundOver(true);
       setShowConfetti(true);
+      recordQuizScore(score, questions.length);
 
       Animated.spring(trophyScale, {
         toValue: 1,

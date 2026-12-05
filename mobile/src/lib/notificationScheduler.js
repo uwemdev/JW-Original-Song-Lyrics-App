@@ -104,10 +104,31 @@ export async function scheduleSundayMeetingReminder(enabled = true) {
   }
 }
 
+const DAILY_REMINDER_PRESETS = {
+  morning: {
+    hour: 7,
+    minute: 30,
+    title: 'Song of the Day',
+    body: 'Start your morning with encouraging words and melody.',
+  },
+  afternoon: {
+    hour: 14,
+    minute: 0,
+    title: 'Afternoon Song Break',
+    body: 'Take a peaceful moment with today\'s Song of the Day.',
+  },
+  evening: {
+    hour: 19,
+    minute: 30,
+    title: 'Evening Reflection',
+    body: 'Wind down your evening with an uplifting Original Song.',
+  },
+};
+
 /**
- * Schedule daily 7:30 AM morning Song of the Day reminder
+ * Schedule daily Song of the Day reminder with time preset
  */
-export async function scheduleDailySongReminder(enabled = true) {
+export async function scheduleDailySongReminder(enabled = true, preset = 'morning') {
   try {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     for (const notif of scheduled) {
@@ -123,11 +144,13 @@ export async function scheduleDailySongReminder(enabled = true) {
 
     await setupAndroidChannel();
 
+    const cfg = DAILY_REMINDER_PRESETS[preset] || DAILY_REMINDER_PRESETS.morning;
+
     await Notifications.scheduleNotificationAsync({
       identifier: 'daily-song-reminder',
       content: {
-        title: 'Song of the Day',
-        body: 'Start your morning with encouraging words and melody.',
+        title: cfg.title,
+        body: cfg.body,
         sound: 'default',
         channelId: 'reminders',
         data: { type: 'daily_song' },
@@ -135,8 +158,8 @@ export async function scheduleDailySongReminder(enabled = true) {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
         channelId: 'reminders',
-        hour: 7,   // 7:30 AM
-        minute: 30,
+        hour: cfg.hour,
+        minute: cfg.minute,
       },
     });
   } catch (err) {

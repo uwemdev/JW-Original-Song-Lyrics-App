@@ -9,6 +9,7 @@ import {
 import { useSettings } from './SettingsContext';
 import { getLocalAudioUri } from '../lib/offlineManager';
 import { logSongEvent } from '../lib/analytics';
+import { recordSongPlay, recordListeningSeconds } from '../lib/listeningStats';
 import { updateCommunityNowPlaying } from '../lib/community';
 import { INITIAL_MINI_PLAYER_HEIGHT } from '../lib/bottomDock';
 import { getCachedSongs } from '../lib/catalogCache';
@@ -197,6 +198,7 @@ export function AudioProvider({ children, navigationRef }) {
         prevDidFinishRef.current = false;
         if (song?.id) {
           logSongEvent(song.id, 'play', deviceId);
+          recordSongPlay(song);
         }
         try {
           if (typeof player?.setActiveForLockScreen === 'function') {
@@ -417,6 +419,15 @@ export function AudioProvider({ children, navigationRef }) {
     status.isBuffering,
     handleTrackFinished,
   ]);
+
+  // Track active listening time locally every 5 seconds while playing
+  useEffect(() => {
+    if (!player?.playing) return;
+    const timer = setInterval(() => {
+      recordListeningSeconds(5);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [player?.playing]);
 
   // Sync currently playing song with Community profile and presence in real time
   useEffect(() => {

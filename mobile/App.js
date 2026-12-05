@@ -21,6 +21,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import ThemeScreen from './src/screens/settings/ThemeScreen';
 import FontSizeScreen from './src/screens/settings/FontSizeScreen';
 import StorageScreen from './src/screens/settings/StorageScreen';
+import ListeningSummaryScreen from './src/screens/settings/ListeningSummaryScreen';
 import AboutScreen from './src/screens/settings/AboutScreen';
 import FeedbackScreen from './src/screens/settings/FeedbackScreen';
 import PrivacyScreen from './src/screens/settings/PrivacyScreen';
@@ -208,6 +209,11 @@ function SettingsStackScreen() {
       <SettingsStackNav.Screen
         name="StorageSettings"
         component={StorageScreen}
+        options={{ headerShown: false }}
+      />
+      <SettingsStackNav.Screen
+        name="ListeningSummary"
+        component={ListeningSummaryScreen}
         options={{ headerShown: false }}
       />
       <SettingsStackNav.Screen

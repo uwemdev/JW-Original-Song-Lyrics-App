@@ -18,6 +18,7 @@ const KEYS = {
   autoCacheFavorites: '@settings_auto_cache_favorites',
   newSongAlerts: '@settings_new_song_alerts',
   dailySongReminder: '@settings_daily_song_reminder',
+  dailyReminderTime: '@settings_daily_reminder_time',
   sundayMeetingReminder: '@settings_sunday_meeting_reminder',
   inactivityReminders: '@settings_inactivity_reminders',
   deviceId: '@settings_device_id',
@@ -37,6 +38,7 @@ const DEFAULTS = {
   autoCacheFavorites: false,
   newSongAlerts: true,
   dailySongReminder: true,
+  dailyReminderTime: 'morning', // 'morning' | 'afternoon' | 'evening'
   sundayMeetingReminder: true,
   inactivityReminders: true,
   chatWallpaper: 'default',
@@ -73,6 +75,7 @@ export function SettingsProvider({ children }) {
   const [autoCacheFavorites, setAutoCacheFavoritesState] = useState(DEFAULTS.autoCacheFavorites);
   const [newSongAlerts, setNewSongAlertsState] = useState(DEFAULTS.newSongAlerts);
   const [dailySongReminder, setDailySongReminderState] = useState(DEFAULTS.dailySongReminder);
+  const [dailyReminderTime, setDailyReminderTimeState] = useState(DEFAULTS.dailyReminderTime);
   const [sundayMeetingReminder, setSundayMeetingReminderState] = useState(DEFAULTS.sundayMeetingReminder);
   const [inactivityReminders, setInactivityRemindersState] = useState(DEFAULTS.inactivityReminders);
   const [chatWallpaper, setChatWallpaperState] = useState(DEFAULTS.chatWallpaper);
@@ -111,8 +114,10 @@ export function SettingsProvider({ children }) {
         if (map[KEYS.autoCacheFavorites]) setAutoCacheFavoritesState(map[KEYS.autoCacheFavorites] === 'true');
         if (map[KEYS.newSongAlerts] !== undefined) setNewSongAlertsState(map[KEYS.newSongAlerts] !== 'false');
         if (map[KEYS.dailySongReminder] !== undefined) setDailySongReminderState(map[KEYS.dailySongReminder] !== 'false');
+        const loadedTime = map[KEYS.dailyReminderTime] || DEFAULTS.dailyReminderTime;
+        setDailyReminderTimeState(loadedTime);
         if (map[KEYS.sundayMeetingReminder] !== undefined) setSundayMeetingReminderState(map[KEYS.sundayMeetingReminder] !== 'false');
-        scheduleDailySongReminder(map[KEYS.dailySongReminder] !== 'false');
+        scheduleDailySongReminder(map[KEYS.dailySongReminder] !== 'false', loadedTime);
         if (map[KEYS.inactivityReminders] !== undefined) setInactivityRemindersState(map[KEYS.inactivityReminders] !== 'false');
         scheduleSundayMeetingReminder(map[KEYS.sundayMeetingReminder] !== 'false');
         scheduleInactivityReminders(map[KEYS.inactivityReminders] !== 'false');
@@ -373,8 +378,16 @@ export function SettingsProvider({ children }) {
   const setDailySongReminder = useCallback(async (val) => {
     setDailySongReminderState(val);
     await AsyncStorage.setItem(KEYS.dailySongReminder, val ? 'true' : 'false');
-    scheduleDailySongReminder(val);
-  }, []);
+    scheduleDailySongReminder(val, dailyReminderTime);
+  }, [dailyReminderTime]);
+
+  const setDailyReminderTime = useCallback(async (timePreset) => {
+    setDailyReminderTimeState(timePreset);
+    await AsyncStorage.setItem(KEYS.dailyReminderTime, timePreset);
+    if (dailySongReminder) {
+      scheduleDailySongReminder(true, timePreset);
+    }
+  }, [dailySongReminder]);
 
   const setSundayMeetingReminder = useCallback(async (val) => {
     setSundayMeetingReminderState(val);
@@ -433,8 +446,9 @@ export function SettingsProvider({ children }) {
       setAutoCacheFavoritesState(DEFAULTS.autoCacheFavorites);
       setNewSongAlertsState(DEFAULTS.newSongAlerts);
       setDailySongReminderState(DEFAULTS.dailySongReminder);
+      setDailyReminderTimeState(DEFAULTS.dailyReminderTime);
       setSundayMeetingReminderState(DEFAULTS.sundayMeetingReminder);
-      scheduleDailySongReminder(true);
+      scheduleDailySongReminder(true, DEFAULTS.dailyReminderTime);
       setInactivityRemindersState(DEFAULTS.inactivityReminders);
       setChatWallpaperState(DEFAULTS.chatWallpaper);
       scheduleSundayMeetingReminder(true);
@@ -452,6 +466,7 @@ export function SettingsProvider({ children }) {
     autoCacheFavorites, setAutoCacheFavorites,
     newSongAlerts, setNewSongAlerts,
     dailySongReminder, setDailySongReminder,
+    dailyReminderTime, setDailyReminderTime,
     sundayMeetingReminder, setSundayMeetingReminder,
     inactivityReminders, setInactivityReminders,
     chatWallpaper, setChatWallpaper,

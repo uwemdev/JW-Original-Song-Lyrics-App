@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -36,11 +37,14 @@ import {
   Shield,
   Trash2,
   ChevronRight,
+  Award,
+  Clock,
 } from 'lucide-react-native';
 import { useSettings } from '../context/SettingsContext';
 import RatingModal from '../components/RatingModal';
 import WallpaperPickerModal from '../components/WallpaperPickerModal';
 import { getWallpaperName } from '../lib/wallpapers';
+import { getListeningSummary } from '../lib/listeningStats';
 
 const FONT_LABELS = ['Small', 'Medium', 'Large'];
 
@@ -139,6 +143,21 @@ export default function SettingsScreen({ navigation }) {
   const [toastMsg, setToastMsg] = useState('');
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showWallpaperModal, setShowWallpaperModal] = useState(false);
+  const [listeningSummary, setListeningSummary] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getListeningSummary()
+        .then((summary) => {
+          if (active) setListeningSummary(summary);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const showToastMessage = (msg) => {
     setToastMsg(msg);
@@ -203,6 +222,50 @@ export default function SettingsScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 140 }}
       >
+        {/* ── My Listening & Streaks ── */}
+        <SectionHeader title="My Activity" />
+        <TouchableOpacity
+          style={[styles.card, styles.summaryCard]}
+          onPress={() => navigation.navigate('ListeningSummary')}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+        >
+          <View style={styles.summaryTopRow}>
+            <View style={styles.summaryTitleRow}>
+              <View style={styles.iconWrap}>
+                <Award color={colors.purpleAccent} size={20} />
+              </View>
+              <View>
+                <Text style={styles.rowLabel}>My Listening & Streaks</Text>
+                <Text style={styles.rowSubtitle}>Personal stats, top songs & quiz best</Text>
+              </View>
+            </View>
+            <ChevronRight color={colors.textMuted} size={18} />
+          </View>
+          <View style={styles.summaryPillsRow}>
+            <View style={styles.summaryStatPill}>
+              <Text style={styles.summaryStatVal}>
+                {listeningSummary ? `${listeningSummary.currentStreak}d` : '0d'}
+              </Text>
+              <Text style={styles.summaryStatLbl}>Streak</Text>
+            </View>
+            <View style={styles.summaryStatDivider} />
+            <View style={styles.summaryStatPill}>
+              <Text style={styles.summaryStatVal}>
+                {listeningSummary ? listeningSummary.formattedTime : '0s'}
+              </Text>
+              <Text style={styles.summaryStatLbl}>Listened</Text>
+            </View>
+            <View style={styles.summaryStatDivider} />
+            <View style={styles.summaryStatPill}>
+              <Text style={styles.summaryStatVal}>
+                {listeningSummary ? listeningSummary.totalPlays : 0}
+              </Text>
+              <Text style={styles.summaryStatLbl}>Plays</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
         {/* ── Appearance ── */}
         <SectionHeader title="Appearance" />
         <View style={styles.card}>
@@ -274,10 +337,42 @@ export default function SettingsScreen({ navigation }) {
           <ToggleRow
             icon={<Sun color={colors.purpleAccent} size={20} />}
             label="Song of the Day"
-            subtitle="Daily morning song & spiritual reflection"
+            subtitle="Daily song & spiritual reflection reminder"
             value={settings.dailySongReminder}
             onValueChange={settings.setDailySongReminder}
           />
+          {settings.dailySongReminder && (
+            <View style={styles.reminderTimeWrap}>
+              <View style={styles.reminderTimeHeader}>
+                <Clock color={colors.textMuted} size={13} />
+                <Text style={styles.reminderTimeLabel}>Reminder Time</Text>
+              </View>
+              <View style={styles.reminderPillsRow}>
+                {[
+                  { key: 'morning', label: '7:30 AM' },
+                  { key: 'afternoon', label: '2:00 PM' },
+                  { key: 'evening', label: '7:30 PM' },
+                ].map((opt) => {
+                  const active = (settings.dailyReminderTime || 'morning') === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      onPress={() => {
+                        settings.setDailyReminderTime(opt.key);
+                        showToastMessage(`Daily reminder set for ${opt.label}`);
+                      }}
+                      style={[styles.reminderPill, active && styles.reminderPillActive]}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.reminderPillText, active && styles.reminderPillTextActive]}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
           <View style={styles.divider} />
           <ToggleRow
             icon={<Heart color={colors.purpleAccent} size={20} />}
@@ -511,5 +606,91 @@ const makeStyles = (colors, isDark) => StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
+  },
+  summaryCard: {
+    padding: 16,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  summaryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  summaryPillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: isDark ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.05)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(167,139,250,0.16)' : 'rgba(109,40,217,0.10)',
+  },
+  summaryStatPill: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  summaryStatVal: {
+    color: colors.purpleAccent,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  summaryStatLbl: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  summaryStatDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: 'rgba(150,150,150,0.2)',
+  },
+  reminderTimeWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    paddingTop: 2,
+  },
+  reminderTimeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+    marginLeft: 48,
+  },
+  reminderTimeLabel: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  reminderPillsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 48,
+  },
+  reminderPill: {
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
+    backgroundColor: 'transparent',
+  },
+  reminderPillActive: {
+    backgroundColor: colors.purpleAccent,
+    borderColor: colors.purpleAccent,
+  },
+  reminderPillText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  reminderPillTextActive: {
+    color: '#FFFFFF',
   },
 });
