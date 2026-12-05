@@ -28,6 +28,9 @@ function loadListeningStatsModule() {
       recordQuizScore,
       getListeningSummary,
       clearListeningStats,
+      getRecentlyPlayed,
+      recordRecentlyPlayed,
+      clearRecentlyPlayed,
     };
   `;
 
@@ -105,4 +108,23 @@ test('recordSongPlay, recordListeningSeconds, and recordQuizScore update summary
   assert.equal(summary.topSongs[0].count, 2);
   assert.equal(summary.quizHighScore.score, 4);
   assert.equal(summary.currentStreak, 1);
+});
+
+test('recordRecentlyPlayed deduplicates, caps at 15, and preserves order', async () => {
+  const stats = loadListeningStatsModule();
+  await stats.clearRecentlyPlayed();
+
+  for (let i = 1; i <= 17; i += 1) {
+    await stats.recordRecentlyPlayed({ id: `s${i}`, title: `Song ${i}` });
+  }
+  await stats.recordRecentlyPlayed({ id: 's5', title: 'Song 5' });
+
+  const recent = await stats.getRecentlyPlayed();
+  assert.equal(recent.length, 15);
+  assert.equal(recent[0].id, 's5');
+  assert.equal(recent[1].id, 's17');
+
+  await stats.clearRecentlyPlayed();
+  const cleared = await stats.getRecentlyPlayed();
+  assert.equal(cleared.length, 0);
 });

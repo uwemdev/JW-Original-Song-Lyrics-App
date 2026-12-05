@@ -9,7 +9,7 @@ import {
 import { useSettings } from './SettingsContext';
 import { getLocalAudioUri } from '../lib/offlineManager';
 import { logSongEvent } from '../lib/analytics';
-import { recordSongPlay, recordListeningSeconds } from '../lib/listeningStats';
+import { recordSongPlay, recordListeningSeconds, recordRecentlyPlayed } from '../lib/listeningStats';
 import { updateCommunityNowPlaying } from '../lib/community';
 import { INITIAL_MINI_PLAYER_HEIGHT } from '../lib/bottomDock';
 import { getCachedSongs } from '../lib/catalogCache';
@@ -199,6 +199,7 @@ export function AudioProvider({ children, navigationRef }) {
         if (song?.id) {
           logSongEvent(song.id, 'play', deviceId);
           recordSongPlay(song);
+          recordRecentlyPlayed(song);
         }
         try {
           if (typeof player?.setActiveForLockScreen === 'function') {

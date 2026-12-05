@@ -25,6 +25,7 @@ import {
   setCachedSongs,
   setCachedCategories,
 } from '../lib/catalogCache';
+import { getRecentlyPlayed, clearRecentlyPlayed } from '../lib/listeningStats';
 import {
   Search,
   ChevronRight,
@@ -207,6 +208,7 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
   const [lastPlayed, setLastPlayed] = useState(null);
+  const [recentlyPlayed, setRecentlyPlayed] = useState([]);
   const [hasUnreadNotifs, setHasUnreadNotifs] = useState(false);
   const [activeBanner, setActiveBanner] = useState(null);
   const [curatedDailySong, setCuratedDailySong] = useState(null);
@@ -453,8 +455,12 @@ export default function HomeScreen({ navigation }) {
 
   const loadLastPlayed = useCallback(async () => {
     try {
-      const raw = await AsyncStorage.getItem('@last_played_song');
+      const [raw, recentList] = await Promise.all([
+        AsyncStorage.getItem('@last_played_song'),
+        getRecentlyPlayed(),
+      ]);
       if (raw) setLastPlayed(JSON.parse(raw));
+      setRecentlyPlayed(Array.isArray(recentList) ? recentList : []);
     } catch (_) {}
   }, []);
 
@@ -760,6 +766,11 @@ export default function HomeScreen({ navigation }) {
       sections.push({ key: 'community-banner' });
     }
 
+    // Recently Played History
+    if (recentlyPlayed.length > 0) {
+      sections.push({ key: 'recently-played' });
+    }
+
     // Recently Added
     if (recentSongs.length > 0) {
       sections.push({ key: 'recent' });
@@ -1047,6 +1058,44 @@ export default function HomeScreen({ navigation }) {
 
       case 'native-ad':
         return <NativeAdCard />;
+
+      case 'recently-played':
+        return (
+          <View style={styles.sectionWrap}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: GRID_PAD }}>
+              <SectionHeader title="Recently Played" />
+              <TouchableOpacity
+                onPress={async () => {
+                  await clearRecentlyPlayed();
+                  setRecentlyPlayed([]);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={{ paddingVertical: 4, paddingHorizontal: 8 }}
+              >
+                <Text style={{ color: colors.purpleAccent, fontSize: 12, fontWeight: '600' }}>Clear</Text>
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              horizontal
+              data={recentlyPlayed}
+              keyExtractor={(s) => `rp-${s.id}`}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: GRID_PAD }}
+              renderItem={({ item: song }) => (
+                <HScrollCard
+                  song={song}
+                  categoryName={getCatName(song)}
+                  onPress={() =>
+                    navigation.navigate('Song', {
+                      song,
+                      queue: recentlyPlayed,
+                    })
+                  }
+                />
+              )}
+            />
+          </View>
+        );
 
       case 'recent':
         return (

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const LISTENING_STATS_KEY = '@listening_stats_v1';
+export const RECENTLY_PLAYED_KEY = '@recently_played_songs_v1';
+const MAX_RECENTLY_PLAYED = 15;
 
 const DEFAULT_STATS = {
   totalSeconds: 0,
@@ -263,6 +265,51 @@ export async function getListeningSummary() {
 export async function clearListeningStats() {
   writeQueue = writeQueue.then(async () => {
     await AsyncStorage.removeItem(LISTENING_STATS_KEY);
+  });
+  return writeQueue;
+}
+
+export async function getRecentlyPlayed() {
+  try {
+    const raw = await AsyncStorage.getItem(RECENTLY_PLAYED_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordRecentlyPlayed(song) {
+  if (!song || !song.id) return Promise.resolve([]);
+  const entry = {
+    id: song.id,
+    title: song.title || 'Original Song',
+    category_id: song.category_id || null,
+    category_name: song.categories?.name || song.category_name || null,
+    categories: song.categories || (song.category_name ? { name: song.category_name } : null),
+    feature_image_url: song.feature_image_url || null,
+    mp3_url: song.mp3_url || null,
+    lyrics: song.lyrics || null,
+    writeup: song.writeup || null,
+    is_published: song.is_published !== false,
+    playedAt: new Date().toISOString(),
+  };
+
+  writeQueue = writeQueue
+    .then(async () => {
+      const existing = await getRecentlyPlayed();
+      const filtered = existing.filter((item) => String(item.id) !== String(song.id));
+      const updated = [entry, ...filtered].slice(0, MAX_RECENTLY_PLAYED);
+      await AsyncStorage.setItem(RECENTLY_PLAYED_KEY, JSON.stringify(updated));
+      return updated;
+    })
+    .catch(() => []);
+  return writeQueue;
+}
+
+export async function clearRecentlyPlayed() {
+  writeQueue = writeQueue.then(async () => {
+    await AsyncStorage.removeItem(RECENTLY_PLAYED_KEY);
   });
   return writeQueue;
 }
