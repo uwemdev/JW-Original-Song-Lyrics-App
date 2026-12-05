@@ -82,19 +82,21 @@ export async function markUpdateDismissed(version) {
 }
 
 /**
- * Opens Google Play Store (market scheme first, then web fallback)
+ * Opens Google Play Store directly (bypassing 3rd-party OEM app stores on Android)
  */
 export async function openStorePage(customUrl) {
-  const marketUrl = `market://details?id=${PLAY_STORE_PACKAGE}`;
-  const webUrl = customUrl || PLAY_STORE_WEB_URL;
+  const webUrl =
+    customUrl && /^https?:\/\//i.test(customUrl)
+      ? customUrl
+      : PLAY_STORE_WEB_URL;
 
   if (Platform.OS === 'android') {
+    const playIntentUrl = `intent://details?id=${PLAY_STORE_PACKAGE}#Intent;scheme=market;package=com.android.vending;end`;
     try {
-      // Direct intent to native Google Play app
-      await Linking.openURL(marketUrl);
+      await Linking.openURL(playIntentUrl);
       return;
     } catch (_) {
-      // If native market intent fails or Play Store app is unavailable, fallback to web
+      // Fallback to HTTPS Google Play URL (never generic market:// which 3rd-party stores intercept)
     }
   }
 

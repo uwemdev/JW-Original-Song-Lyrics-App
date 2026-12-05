@@ -188,7 +188,9 @@ const makeStyles = (colors, isDark) =>
       width: '100%',
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: 'center',
+      position: 'relative',
+      minHeight: 28,
       marginBottom: 14,
     },
     badge: {
@@ -216,6 +218,8 @@ const makeStyles = (colors, isDark) =>
       color: '#EF4444',
     },
     closeBtn: {
+      position: 'absolute',
+      right: 0,
       width: 28,
       height: 28,
       borderRadius: 14,
