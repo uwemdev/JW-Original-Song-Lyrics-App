@@ -750,20 +750,12 @@ export default function HomeScreen({ navigation }) {
     // 3️⃣ Quick-access grid
     sections.push({ key: 'grid' });
 
-    // 3.5️⃣ Family Worship Quiz Banner
-    sections.push({ key: 'family-quiz-banner' });
-
     // Native Ad in Home feed
     sections.push({ key: 'native-ad' });
 
     // Curated Featured Spotlight
     if (curatedFeaturedSongs && curatedFeaturedSongs.length > 0) {
       sections.push({ key: 'curated-featured', items: curatedFeaturedSongs });
-    }
-
-    // 3.8 Live Community Lounge (only display when there is an active internet connection)
-    if (isOnline) {
-      sections.push({ key: 'community-banner' });
     }
 
     // Recently Played History
@@ -780,6 +772,9 @@ export default function HomeScreen({ navigation }) {
     filteredPopularCategories.forEach((cat) => {
       sections.push({ key: `popular-${cat.id}`, category: cat });
     });
+
+    // Side-by-side Family Worship Quiz & Community Lounge at the bottom
+    sections.push({ key: 'bottom-activities' });
   }
 
   const renderSection = ({ item }) => {
@@ -982,6 +977,30 @@ export default function HomeScreen({ navigation }) {
             songCount={item.count}
             onClear={() => setSelectedMood(null)}
           />
+        );
+
+      case 'bottom-activities':
+        return (
+          <View
+            style={{
+              flexDirection: 'row',
+              paddingHorizontal: GRID_PAD,
+              gap: 10,
+              marginTop: 8,
+              marginBottom: 16,
+            }}
+          >
+            <FamilyQuizBanner
+              compact
+              onPress={() => navigation.navigate('LyricQuiz', { mode: 'all' })}
+            />
+            {isOnline && (
+              <CommunityBanner
+                compact
+                onPress={() => navigation.navigate('Community')}
+              />
+            )}
+          </View>
         );
 
       case 'family-quiz-banner':
