@@ -64,7 +64,7 @@ const { width } = Dimensions.get('window');
 const CARD_GAP = 8;
 const GRID_PAD = 16;
 const GRID_CARD_W = (width - GRID_PAD * 2 - CARD_GAP) / 2;
-const SCROLL_CARD_W = 100;
+const SCROLL_CARD_W = 86;
 
 // ─── Category gradient colours for fallback ──────────────────────
 const CAT_GRADIENTS = [
@@ -1751,22 +1751,22 @@ const makeStyles = (colors, isDark) => StyleSheet.create({
   // ── Horizontal scroll cards ──
   hCard: {
     width: SCROLL_CARD_W,
-    marginRight: 12,
+    marginRight: 10,
   },
   hCardImg: {
     width: SCROLL_CARD_W,
     height: SCROLL_CARD_W,
     borderRadius: 10,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   hCardTitle: {
     color: colors.textWhite,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
   hCardSub: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 10.5,
     marginTop: 2,
   },
 
