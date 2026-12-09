@@ -133,13 +133,14 @@ export default function AdminDashboard() {
   // Fetch Dashboard Stats
   const fetchDashboardStats = useCallback(async () => {
     try {
-      const [songsCountRes, catsCountRes, unreadFeedbackCount, versionRes, allSongsRes, songEventsRes] = await Promise.all([
+      const [songsCountRes, catsCountRes, unreadFeedbackCount, versionRes, allSongsRes, songEventsRes, totalPlaysRes] = await Promise.all([
         supabase.from('songs').select('*', { count: 'exact', head: true }),
         supabase.from('categories').select('*', { count: 'exact', head: true }),
         fetchUnreadCountFromDb(supabase),
         supabase.from('app_version_config').select('latest_version').eq('platform', 'android').limit(1).maybeSingle(),
         supabase.from('songs').select('category_id'),
         supabase.from('app_song_events').select('song_id').eq('event_type', 'play').limit(10000),
+        supabase.from('app_song_events').select('*', { count: 'exact', head: true }).eq('event_type', 'play'),
       ]);
 
       const counts = {};
@@ -153,15 +154,14 @@ export default function AdminDashboard() {
       }
 
       const playCounts = {};
-      let totalPlays = 0;
       if (songEventsRes.data) {
-        totalPlays = songEventsRes.data.length;
         songEventsRes.data.forEach((ev) => {
           if (ev.song_id) {
             playCounts[ev.song_id] = (playCounts[ev.song_id] || 0) + 1;
           }
         });
       }
+      const totalPlays = totalPlaysRes.count ?? (songEventsRes.data?.length || 0);
       setSongPlayCounts(playCounts);
 
       setDashboardStats({
