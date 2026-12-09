@@ -103,11 +103,13 @@ export default function AnalyticsTab() {
     setRefreshing(true);
     setErrorMsg('');
 
-    const fetchAllRows = async (buildQuery, maxRows = 5000) => {
+    const fetchAllRows = async (buildQuery, maxRows = Infinity) => {
       const pageSize = 1000;
       const rows = [];
       for (let from = 0; from < maxRows; from += pageSize) {
-        const to = Math.min(from + pageSize - 1, maxRows - 1);
+        const to = Number.isFinite(maxRows)
+          ? Math.min(from + pageSize - 1, maxRows - 1)
+          : from + pageSize - 1;
         const { data, error } = await buildQuery().range(from, to);
         if (error) throw error;
         if (!data || data.length === 0) break;
@@ -144,8 +146,8 @@ export default function AnalyticsTab() {
         .select('id, title, category_id, feature_image_url, mp3_url, is_published, categories(name)');
 
       const [searchData, eventsData, songsRes] = await Promise.all([
-        fetchAllRows(buildSearchLogsQuery, 3000),
-        fetchAllRows(buildSongEventsQuery, 5000),
+        fetchAllRows(buildSearchLogsQuery),
+        fetchAllRows(buildSongEventsQuery),
         songsQuery,
       ]);
 
