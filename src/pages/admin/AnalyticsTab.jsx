@@ -103,46 +103,56 @@ export default function AnalyticsTab() {
     setRefreshing(true);
     setErrorMsg('');
 
+    const fetchAllRows = async (buildQuery, maxRows = 5000) => {
+      const pageSize = 1000;
+      const rows = [];
+      for (let from = 0; from < maxRows; from += pageSize) {
+        const to = Math.min(from + pageSize - 1, maxRows - 1);
+        const { data, error } = await buildQuery().range(from, to);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        rows.push(...data);
+        if (data.length < pageSize) break;
+      }
+      return rows;
+    };
+
     try {
-      // 1. Fetch search logs
-      let searchLogsQuery = supabase
-        .from('app_search_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(3000);
+      // 1. Fetch search logs (paginated past Supabase's 1,000-row cap)
+      const buildSearchLogsQuery = () => {
+        let q = supabase
+          .from('app_search_logs')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (startDate) q = q.gte('created_at', startDate);
+        return q;
+      };
 
-      if (startDate) {
-        searchLogsQuery = searchLogsQuery.gte('created_at', startDate);
-      }
-
-      // 2. Fetch song events
-      let songEventsQuery = supabase
-        .from('app_song_events')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(5000);
-
-      if (startDate) {
-        songEventsQuery = songEventsQuery.gte('created_at', startDate);
-      }
+      // 2. Fetch song events (paginated past Supabase's 1,000-row cap)
+      const buildSongEventsQuery = () => {
+        let q = supabase
+          .from('app_song_events')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (startDate) q = q.gte('created_at', startDate);
+        return q;
+      };
 
       // 3. Fetch songs metadata for titles, categories, and images
       const songsQuery = supabase
         .from('songs')
         .select('id, title, category_id, feature_image_url, mp3_url, is_published, categories(name)');
 
-      const [searchRes, eventsRes, songsRes] = await Promise.all([
-        searchLogsQuery,
-        songEventsQuery,
+      const [searchData, eventsData, songsRes] = await Promise.all([
+        fetchAllRows(buildSearchLogsQuery, 3000),
+        fetchAllRows(buildSongEventsQuery, 5000),
         songsQuery,
       ]);
 
-      if (searchRes.error) throw searchRes.error;
-      if (eventsRes.error) throw eventsRes.error;
       if (songsRes.error) throw songsRes.error;
 
-      setSearchLogs(searchRes.data || []);
-      setSongEvents(eventsRes.data || []);
+      setSearchLogs(searchData);
+      setSongEvents(eventsData);
 
       const map = {};
       (songsRes.data || []).forEach((s) => {
