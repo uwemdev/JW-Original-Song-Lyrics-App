@@ -37,6 +37,7 @@ import FeedbackTab from './FeedbackTab';
 import NotificationsTab from './NotificationsTab';
 import AppUpdatesTab from './AppUpdatesTab';
 import AnalyticsTab from './AnalyticsTab';
+import AdminInsightsPanel from '../../components/admin/AdminInsightsPanel';
 import CatalogHealthTab from './CatalogHealthTab';
 import CurationTab from './CurationTab';
 import AnnouncementsTab from './AnnouncementsTab';
@@ -1234,6 +1235,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        <AdminInsightsPanel />
+
         {renderHealthModal()}
 
         <SongImportExportModal
@@ -1636,6 +1639,8 @@ export default function AdminDashboard() {
             </>
           )}
         </div>
+
+        <AdminInsightsPanel />
 
         {renderHealthModal()}
 
