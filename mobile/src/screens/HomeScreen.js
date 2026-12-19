@@ -1174,12 +1174,46 @@ export default function HomeScreen({ navigation }) {
         // Popular in [Category]
         if (item.key.startsWith('popular-') && item.category) {
           const cat = item.category;
-          const catSongs = (songsByCategory[cat.id] || []).slice(0, 15);
+          const allCatSongs = songsByCategory[cat.id] || [];
+          const catSongs = allCatSongs.slice(0, 15);
+          const handleShuffleCategory = () => {
+            const playable = allCatSongs.filter((s) => s.is_published !== false && s.mp3_url);
+            const pool = playable.length > 0 ? [...playable] : [...allCatSongs];
+            if (pool.length === 0) return;
+            for (let i = pool.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            navigation.navigate('Song', { song: pool[0], queue: pool });
+          };
           return (
             <View style={styles.sectionWrap}>
-              <SectionHeader
-                title={`Popular in ${cat.name}`}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: GRID_PAD }}>
+                <SectionHeader
+                  title={`Popular in ${cat.name}`}
+                />
+                {allCatSongs.length > 1 && (
+                  <TouchableOpacity
+                    onPress={handleShuffleCategory}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    activeOpacity={0.75}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      paddingVertical: 5,
+                      paddingHorizontal: 10,
+                      borderRadius: 999,
+                      backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(109, 40, 217, 0.1)',
+                    }}
+                  >
+                    <Shuffle color={colors.purpleAccent} size={13} />
+                    <Text style={{ color: colors.purpleAccent, fontSize: 12, fontWeight: '600' }}>
+                      Shuffle
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
               <FlatList
                 horizontal
                 data={catSongs}

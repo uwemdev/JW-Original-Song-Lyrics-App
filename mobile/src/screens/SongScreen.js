@@ -263,7 +263,7 @@ export default function SongScreen({ route, navigation }) {
     };
   }, [setCurrentScreen]);
 
-  // Synchronize playback and state when route.params.song changes (user selected another song)
+  // Synchronize playback and state only when route.params.song actually changes (user selected another song)
   useEffect(() => {
     if (routeSong?.id && routeSong.id !== activeSongIdRef.current) {
       activeSongIdRef.current = routeSong.id;
@@ -273,7 +273,8 @@ export default function SongScreen({ route, navigation }) {
         playSong(routeSong, route.params?.queue);
       }
     }
-  }, [routeSong?.id, route.params?.queue, currentSong?.id, playSong]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeSong?.id]);
 
   // Initial playback on mount if this song is not already playing
   useEffect(() => {
