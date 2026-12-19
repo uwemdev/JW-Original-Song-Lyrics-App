@@ -9,7 +9,7 @@ import {
   AlertCircle,
   BarChart3,
 } from 'lucide-react';
-import { supabase } from '../../lib/supabaseClient';
+import { supabase } from '../../lib/supabase';
 import { logAdminAction } from '../../lib/adminAudit';
 
 export default function AdminInsightsPanel() {
