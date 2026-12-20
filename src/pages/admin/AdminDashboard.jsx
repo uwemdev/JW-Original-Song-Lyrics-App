@@ -1235,7 +1235,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <AdminInsightsPanel />
+        <AdminInsightsPanel onStatsRefresh={fetchDashboardStats} />
 
         {renderHealthModal()}
 
@@ -1640,7 +1640,7 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        <AdminInsightsPanel />
+        <AdminInsightsPanel onStatsRefresh={fetchDashboardStats} />
 
         {renderHealthModal()}
 

@@ -12,7 +12,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { logAdminAction } from '../../lib/adminAudit';
 
-export default function AdminInsightsPanel() {
+export default function AdminInsightsPanel({ onStatsRefresh } = {}) {
   const [retention, setRetention] = useState(null);
   const [flags, setFlags] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -20,8 +20,8 @@ export default function AdminInsightsPanel() {
   const [migrationMissing, setMigrationMissing] = useState(false);
   const [togglingKey, setTogglingKey] = useState(null);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setMigrationMissing(false);
     try {
       const [retRes, flagsRes, logsRes] = await Promise.all([
@@ -67,9 +67,16 @@ export default function AdminInsightsPanel() {
     const scheduleRefresh = () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
-        loadAll();
-      }, 1500);
+        loadAll(true);
+        onStatsRefresh?.();
+      }, 1000);
     };
+
+    // Fallback silent poll every 15s in case WebSocket is blocked by network/VPN
+    const pollTimer = setInterval(() => {
+      loadAll(true);
+      onStatsRefresh?.();
+    }, 15000);
 
     const channel = supabase
       .channel('admin-insights-realtime')
@@ -92,6 +99,7 @@ export default function AdminInsightsPanel() {
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
+      clearInterval(pollTimer);
       supabase.removeChannel(channel);
     };
   }, [loadAll]);
@@ -172,7 +180,7 @@ export default function AdminInsightsPanel() {
           </div>
         </div>
         <button
-          onClick={loadAll}
+          onClick={() => loadAll(false)}
           disabled={loading}
           className="btn-admin-secondary"
           style={{ padding: '8px 14px', fontSize: '12px', gap: '6px' }}
