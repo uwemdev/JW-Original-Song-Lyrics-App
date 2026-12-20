@@ -61,6 +61,39 @@ export default function AdminInsightsPanel() {
 
   useEffect(() => {
     loadAll();
+
+    // Debounced live refresh so bursts of plays don't spam the RPC
+    let debounceTimer = null;
+    const scheduleRefresh = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        loadAll();
+      }, 1500);
+    };
+
+    const channel = supabase
+      .channel('admin-insights-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'app_song_events' },
+        scheduleRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_feature_flags' },
+        scheduleRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'admin_audit_logs' },
+        scheduleRefresh
+      )
+      .subscribe();
+
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      supabase.removeChannel(channel);
+    };
   }, [loadAll]);
 
   const handleToggleFlag = async (flag) => {

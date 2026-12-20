@@ -31,6 +31,7 @@ import {
   Grid,
   List,
   ChevronDown,
+  Shuffle,
   X,
 } from 'lucide-react-native';
 import { useSettings } from '../context/SettingsContext';
@@ -542,6 +543,41 @@ export default function CategoryScreen({ route, navigation }) {
           <Text style={styles.sortBtnText}>{currentSortLabel}</Text>
           <ChevronDown color={colors.purpleAccent} size={16} />
         </TouchableOpacity>
+
+        {/* Shuffle category */}
+        {songs.length > 1 && (
+          <TouchableOpacity
+            onPress={() => {
+              const playable = songs.filter((s) => s.is_published !== false && s.mp3_url);
+              const pool = playable.length > 0 ? [...playable] : [...songs];
+              if (pool.length === 0) return;
+              for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+              }
+              navigation.navigate('Song', { song: pool[0], queue: pool });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Shuffle songs in this category"
+            activeOpacity={0.75}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: 999,
+              backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(109, 40, 217, 0.1)',
+              marginLeft: 'auto',
+              marginRight: 10,
+            }}
+          >
+            <Shuffle color={colors.purpleAccent} size={14} />
+            <Text style={{ color: colors.purpleAccent, fontSize: 12, fontWeight: '600' }}>
+              Shuffle
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* View toggle */}
         <TouchableOpacity
